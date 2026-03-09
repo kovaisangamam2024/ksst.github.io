@@ -9,7 +9,7 @@
   <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
   
   <style>
-    /* Content from visvas.css */
+    /* Content from KSST Styles */
     .navbar {
       margin-bottom: 50px;
       border-radius: 0;
@@ -41,19 +41,19 @@
   </style>
 
   <script type="text/javascript">
-    /* Content from visvas.js */
+    /* Content from KSST Script */
     var strCsv = '';
     var curatedLinesRolled = [];
 
     function allocate(strStyle) {
       tempSave();
       
-      strCsv = 'Batch Number,' + (window.localStorage.getItem("vsn-batchnumber") || "") + ',,Date,'+ (window.localStorage.getItem("vsn-satsangdate") || "") + '\n\n';
+      strCsv = 'Batch Number,' + (window.localStorage.getItem("ksst-batchnumber") || "") + ',,Date,'+ (window.localStorage.getItem("ksst-satsangdate") || "") + '\n\n';
       strCsv = strCsv + 'Shlokam,Start,End,Count,Devotee Name,Backup Chanter' + '\n\n';
       var txtNames = document.getElementById('names').value;
       var objallocation = document.getElementById('allocation'); 
       var text = '';
-      var isRemovedVISVAS = false;
+      var isRemovedKSST = false;
       
       var splittedLines = txtNames.split('\n');
       var curatedLines = [];
@@ -66,9 +66,9 @@
         alert('There are no people to allocate!');
         return;
       }
-      if (curatedLines[0].toUpperCase() == 'VISVAS') { 
-        curatedLines = removeVISVAS(curatedLines);
-        isRemovedVISVAS = true;
+      if (curatedLines[0].toUpperCase() == 'KSST') { 
+        curatedLines = removeKSST(curatedLines);
+        isRemovedKSST = true;
       }
       
       if(strStyle == 'random') shuffle(curatedLines);
@@ -80,7 +80,7 @@
         curatedLines = makeItTwenty(curatedLines);
         peopleForDhyanam = 2;
       } else peopleForDhyanam = 3;
-      if(isRemovedVISVAS) { curatedLines = addVISVAS(curatedLines); }
+      if(isRemovedKSST) { curatedLines = addKSST(curatedLines); }
       
       var devoteeCounter = 0;
       var total = 22 + 108 + 33;
@@ -96,7 +96,7 @@
       
       var txtOmNamo = '*Om Namo Bhagavate Vasudevai* \n';
       var txtDashes = '--------------------------------------------\n';
-      var txtBatchDate = 'Batch Number: ' + (window.localStorage.getItem("vsn-batchnumber") || "") + '  [Satsang Date: ' + (window.localStorage.getItem("vsn-satsangdate") || "") + ']\n';
+      var txtBatchDate = 'Batch Number: ' + (window.localStorage.getItem("ksst-batchnumber") || "") + '  [Satsang Date: ' + (window.localStorage.getItem("ksst-satsangdate") || "") + ']\n';
       var txtPledgePrayer = 'Starting Prayer: ' + strStartingPrayerPerson + '\n' + 'Pledge: ' + strPledgePerson + '\n\n';
       strCsv = strCsv + 'Starting Prayer: ,,,,' + strStartingPrayerPerson + '\n' + 'Pledge: ,,,,' + strPledgePerson + '\n\n';
 
@@ -181,19 +181,12 @@
     }
 
     function loadPeople() {
-      if(window.localStorage.getItem("vsn-batchnumber")) document.getElementById('batchnumber').value = window.localStorage.getItem("vsn-batchnumber");
-      if(window.localStorage.getItem("vsn-satsangdate")) document.getElementById('satsangdate').value = window.localStorage.getItem("vsn-satsangdate");
+      if(window.localStorage.getItem("ksst-batchnumber")) document.getElementById('batchnumber').value = window.localStorage.getItem("ksst-batchnumber");
+      if(window.localStorage.getItem("ksst-satsangdate")) document.getElementById('satsangdate').value = window.localStorage.getItem("ksst-satsangdate");
       
       var objNames = document.getElementById('names');
-      if(window.localStorage.getItem("vsn-names")) 
-        objNames.value = window.localStorage.getItem("vsn-names");
-      else {
-        var text = '';
-        for (let i = 1; i <= 22; i++) {
-          text += i + 'person' + '\n';
-        }
-        objNames.value = text;
-      }	
+      if(window.localStorage.getItem("ksst-names")) 
+        objNames.value = window.localStorage.getItem("ksst-names");
     }
 
     function makeItTwenty(curatedLines) {
@@ -253,7 +246,7 @@
       var hiddenElement = document.createElement('a'); 
       hiddenElement.href = 'data:text/csv;charset=utf-8,' + encodeURI(strCsv);
       hiddenElement.target = '_blank';
-      hiddenElement.download = 'VSN_Allocations.csv';
+      hiddenElement.download = 'KSST_Allocations.csv';
       hiddenElement.click();
     }
 
@@ -278,12 +271,12 @@
     }
 
     function tempSave() {
-      window.localStorage.setItem("vsn-names", document.getElementById('names').value);
-      window.localStorage.setItem("vsn-batchnumber", document.getElementById('batchnumber').value);
-      window.localStorage.setItem("vsn-satsangdate", document.getElementById('satsangdate').value);
+      window.localStorage.setItem("ksst-names", document.getElementById('names').value);
+      window.localStorage.setItem("ksst-batchnumber", document.getElementById('batchnumber').value);
+      window.localStorage.setItem("ksst-satsangdate", document.getElementById('satsangdate').value);
     }
 
-    function removeVISVAS(curatedLines) {
+    function removeKSST(curatedLines) {
       var curatedLinesNew = [];
       for (let i = 1; i < curatedLines.length; i++) {
         curatedLinesNew.push(curatedLines[i].trim());
@@ -291,9 +284,9 @@
       return curatedLinesNew;
     }
 
-    function addVISVAS(curatedLines) {
+    function addKSST(curatedLines) {
       var curatedLinesNew = [];
-      curatedLinesNew[0] = 'VISVAS';
+      curatedLinesNew[0] = 'KSST';
       for (let i = 0; i < curatedLines.length; i++) {
         curatedLinesNew.push(curatedLines[i].trim());
       }
@@ -332,7 +325,7 @@
 	  <br>
 	  <small><i>*Enter <strong>KSST</strong> as first name to allocate one portion once. (optional)</i></small>
 	  
-	  <textarea class="form-control" id="names" rows="15" style="font-family: Courier; margin: 5px 0 0 0 ">persons</textarea>
+	  <textarea class="form-control" id="names" rows="15" style="font-family: Courier; margin: 5px 0 0 0 "></textarea>
 	  <div class="row"> 
 		  <button type="button" accesskey="c" class="btn btn-danger" style="margin: 10px 5px 5px 10px;" onclick = "clearNames()">Clear</button>
 		  <button type="button" class="btn btn-danger" style="margin: 10px 5px 5px 10px;" onclick = "tempSave()"><span class="glyphicon glyphicon-floppy-disk"></span> Save</button>
