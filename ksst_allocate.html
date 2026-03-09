@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>KSST - Replica</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+  <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+  
+  <style>
+    /* Content from visvas.css */
+    .navbar {
+      margin-bottom: 50px;
+      border-radius: 0;
+    }
+    .jumbotron {
+      margin-bottom: 0;
+      background-color: #f8f9fa;
+      background-image: linear-gradient(to bottom, rgba(255,255,255,0.6) 0%,rgba(255,255,255,0.9) 100%);
+      background-size: cover;
+      height: 100%;
+      font-family: Montserrat;
+      height: 200px;
+    }
+    footer {
+      background-color: #f2f2f2;
+      padding: 10px;
+    }
+    body {
+      font-family: Montserrat, "Trebuchet MS", Verdana, sans-serif;
+      padding: 5px;
+      background-size: cover;
+    }
+    nav {
+      background-color: #99CD4E;
+    }
+    .navbar-nav li a{
+      color: #343434;
+    }
+  </style>
+
+  <script type="text/javascript">
+    /* Content from visvas.js */
+    var strCsv = '';
+    var curatedLinesRolled = [];
+
+    function allocate(strStyle) {
+      tempSave();
+      
+      strCsv = 'Batch Number,' + (window.localStorage.getItem("vsn-batchnumber") || "") + ',,Date,'+ (window.localStorage.getItem("vsn-satsangdate") || "") + '\n\n';
+      strCsv = strCsv + 'Shlokam,Start,End,Count,Devotee Name,Backup Chanter' + '\n\n';
+      var txtNames = document.getElementById('names').value;
+      var objallocation = document.getElementById('allocation'); 
+      var text = '';
+      var isRemovedVISVAS = false;
+      
+      var splittedLines = txtNames.split('\n');
+      var curatedLines = [];
+      for (let i = 0; i < splittedLines.length; i++) {
+        if (splittedLines[i].trim() != "") {
+          curatedLines.push(splittedLines[i].trim());
+        }
+      }
+      if (curatedLines.length == 0) {
+        alert('There are no people to allocate!');
+        return;
+      }
+      if (curatedLines[0].toUpperCase() == 'VISVAS') { 
+        curatedLines = removeVISVAS(curatedLines);
+        isRemovedVISVAS = true;
+      }
+      
+      if(strStyle == 'random') shuffle(curatedLines);
+      if(strStyle == 'roll') {
+        if (curatedLinesRolled.length == 0) { rollNames(curatedLines, true); }
+        else { rollNames(curatedLinesRolled, true); curatedLines = Array.from(curatedLinesRolled); }
+      }	
+      if (curatedLines.length < 20) {
+        curatedLines = makeItTwenty(curatedLines);
+        peopleForDhyanam = 2;
+      } else peopleForDhyanam = 3;
+      if(isRemovedVISVAS) { curatedLines = addVISVAS(curatedLines); }
+      
+      var devoteeCounter = 0;
+      var total = 22 + 108 + 33;
+      var totalDevotees = (curatedLines.length - 1 - peopleForDhyanam);
+      var perpersonApprox = Math.round(total / totalDevotees);
+      
+      var peopleForPoorvaangam = Math.ceil(22 / perpersonApprox);
+      var peopleForPhalashruti = Math.ceil(33 / perpersonApprox);
+      peopleForShlokas = totalDevotees - (peopleForPhalashruti + peopleForPoorvaangam);
+      
+      var strStartingPrayerPerson = getRandomName(curatedLines);
+      var strPledgePerson = getRandomName(curatedLines);
+      
+      var txtOmNamo = '*Om Namo Bhagavate Vasudevai* \n';
+      var txtDashes = '--------------------------------------------\n';
+      var txtBatchDate = 'Batch Number: ' + (window.localStorage.getItem("vsn-batchnumber") || "") + '  [Satsang Date: ' + (window.localStorage.getItem("vsn-satsangdate") || "") + ']\n';
+      var txtPledgePrayer = 'Starting Prayer: ' + strStartingPrayerPerson + '\n' + 'Pledge: ' + strPledgePerson + '\n\n';
+      strCsv = strCsv + 'Starting Prayer: ,,,,' + strStartingPrayerPerson + '\n' + 'Pledge: ,,,,' + strPledgePerson + '\n\n';
+
+      var nStart = devoteeCounter; var nEnd = devoteeCounter + peopleForPoorvaangam; devoteeCounter = nEnd;
+      var txtPoorvangam = assignShlokas(22, nStart, nEnd, curatedLines, 'Poorvangam');
+      strCsv = strCsv + '\n'; 
+      
+      nStart = devoteeCounter; nEnd = devoteeCounter + 1; devoteeCounter = nEnd;
+      var txtNyasaa = fillDahses25("Nyasa: ") + curatedLines[nStart] + '\n';
+      strCsv = strCsv + 'Nyasa' + ',,,,' + curatedLines[nStart] + "\n\n";
+      
+      nStart = devoteeCounter; nEnd = devoteeCounter + peopleForDhyanam; devoteeCounter = nEnd;
+      var txtDhyaaanam = assignDhyaanam(peopleForDhyanam, nStart, curatedLines);
+      strCsv = strCsv + '\n';
+      
+      nStart = devoteeCounter; nEnd = devoteeCounter + peopleForShlokas; devoteeCounter = nEnd;
+      var txtShlokam = assignShlokas(108, nStart, nEnd, curatedLines, 'Shlokam');
+      strCsv = strCsv + '\n';
+      
+      nStart = devoteeCounter; nEnd = devoteeCounter + peopleForPhalashruti; devoteeCounter = nEnd;
+      var txtPhalashruti = assignShlokas(33, nStart, nEnd, curatedLines, 'Phalashruti');
+      strCsv = strCsv + '\n';
+      
+      var strEndingPrayerPerson = getRandomName(curatedLines);
+      var txtEndingPrayer = 'Ending Prayer: ' + strEndingPrayerPerson + '\n';
+      strCsv = strCsv + 'Ending Prayer: ,,,,' + strEndingPrayerPerson + '\n';
+      
+      if(strStyle != 'shloka') {
+        objallocation.value = txtOmNamo + txtDashes + txtBatchDate + txtDashes + txtPledgePrayer + txtPoorvangam + '\n' + txtNyasaa + '\n' + txtDhyaaanam + '\n' + txtShlokam + '\n' + txtPhalashruti + '\n' + txtEndingPrayer;
+      } else {
+        devoteeCounter = 0;
+        nStart = devoteeCounter;
+        nEnd = devoteeCounter + (curatedLines.length - 1);
+        txtShlokam = assignShlokas(108, nStart, nEnd, curatedLines, 'Shlokam');
+        objallocation.value = txtOmNamo + txtDashes + txtBatchDate + txtDashes + txtShlokam + '\n';
+      }
+    }
+
+    function assignShlokas(nShlokas, nStart, nEnd, curatedLines, shlokamName) {
+      var totalPeople = nEnd - nStart;
+      var perpersonShlokasDecimal = nShlokas / totalPeople;
+      var startShloka = 1;
+      var text = '';
+      var counter = nStart;
+      var nPending = 0;
+      
+      for (let i = 1; i <= totalPeople; i++) {
+        var nResultant = nPending + perpersonShlokasDecimal;
+        var nTotalShlokas = Math.floor(nResultant);
+        nPending = nResultant - nTotalShlokas;
+        var endShlokaNumber = startShloka + nTotalShlokas-1;
+        var makeText = '';
+        if (i != totalPeople) {
+          makeText = fillDahses25(shlokamName + ": " + startShloka + "-" + endShlokaNumber + '-[' + (endShlokaNumber-startShloka+1) + ']')+ curatedLines[counter] + "\n";
+          strCsv = strCsv + shlokamName + ',' + startShloka + ',' + endShlokaNumber + ',' + '-[' + (endShlokaNumber-startShloka+1) + '],' + curatedLines[counter] + "\n";
+          startShloka = endShlokaNumber + 1;
+          counter++;
+          text = text + makeText;
+        } else {
+          makeText = fillDahses25(shlokamName + ": " + startShloka + "-" + nShlokas + '-[' + (nShlokas-startShloka+1) + ']' )+ curatedLines[counter] + "\n";
+          strCsv = strCsv + shlokamName + ',' + startShloka + ',' + nShlokas + ',' + '-[' + (nShlokas-startShloka+1) + '],' + curatedLines[counter] + "\n";
+          text = text + makeText;
+        }
+      }
+      return text;
+    }
+
+    function assignDhyaanam(peopleForDhyanam, nStart, curatedLines) {
+      var makeText = fillDahses25("Dhyaanam: 1-3") + curatedLines[nStart] + "\n";
+      strCsv = strCsv + 'Dhyaanam' + ',1,3,,' + curatedLines[nStart] + "\n";
+      
+      if(peopleForDhyanam == 2) {
+        makeText = makeText + fillDahses25("Dhyaanam: 4-8") + curatedLines[nStart+1] + "\n";
+        strCsv = strCsv + 'Dhyaanam' + ',4,8,,' + curatedLines[nStart+1] + "\n";
+      } else {
+        makeText = makeText + fillDahses25("Dhyaanam: 4-5") + curatedLines[nStart+1] + "\n";
+        strCsv = strCsv + 'Dhyaanam' + ',4,5,,' + curatedLines[nStart+1] + "\n";
+        makeText = makeText + fillDahses25("Dhyaanam: 6-8") + curatedLines[nStart+2] + "\n";
+        strCsv = strCsv + 'Dhyaanam' + ',6,8,,' + curatedLines[nStart+2] + "\n";
+      }
+      return makeText;
+    }
+
+    function loadPeople() {
+      if(window.localStorage.getItem("vsn-batchnumber")) document.getElementById('batchnumber').value = window.localStorage.getItem("vsn-batchnumber");
+      if(window.localStorage.getItem("vsn-satsangdate")) document.getElementById('satsangdate').value = window.localStorage.getItem("vsn-satsangdate");
+      
+      var objNames = document.getElementById('names');
+      if(window.localStorage.getItem("vsn-names")) 
+        objNames.value = window.localStorage.getItem("vsn-names");
+      else {
+        var text = '';
+        for (let i = 1; i <= 22; i++) {
+          text += i + 'person' + '\n';
+        }
+        objNames.value = text;
+      }	
+    }
+
+    function makeItTwenty(curatedLines) {
+      var total = curatedLines.length;
+      var loopThrough = 1;
+      if (total < 20) loopThrough = Math.ceil(20 / curatedLines.length);
+      var curatedLinesNew = [];
+      
+      for (let i = 0; i < loopThrough; i++) {
+        for (let ctr = 0; ctr < curatedLines.length; ctr++) {
+          curatedLinesNew.push(curatedLines[ctr].trim());
+        }
+      }
+      return curatedLinesNew;
+    }
+
+    function fillDahses25(word) {
+      var currentLength = word.length;
+      var dashesNeeded = 25 - currentLength;
+      var strDash = '';
+      for (let i = 1; i <= dashesNeeded; i++) {
+        strDash += '-';
+      }
+      return word + strDash;
+    }
+
+    function shuffle(array) {
+      var currentIndex = array.length, randomIndex;
+      while (0 !== currentIndex) {
+        randomIndex = Math.floor(Math.random() * currentIndex);
+        currentIndex--;
+        [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+      }
+      return array;
+    }
+
+    function rollNames(arr, reverse) {
+      if (reverse) arr.unshift(arr.pop());
+      else arr.push(arr.shift());
+      curatedLinesRolled = Array.from(arr);
+      return arr;
+    }
+
+    function copyToClipboard(object) {
+      var copyText = document.getElementById(object);
+      copyText.select();
+      copyText.setSelectionRange(0, 99999);
+      document.execCommand("copy");
+      alert("Copied. You can now paste in your group.");
+    }
+
+    function clearNames() {
+      document.getElementById('names').value = '';
+    }
+
+    function downloadCSV() {
+      var hiddenElement = document.createElement('a'); 
+      hiddenElement.href = 'data:text/csv;charset=utf-8,' + encodeURI(strCsv);
+      hiddenElement.target = '_blank';
+      hiddenElement.download = 'VSN_Allocations.csv';
+      hiddenElement.click();
+    }
+
+    function operateNames(strDesign) {
+      var txtNames = document.getElementById('names').value;
+      var objRandomnames = document.getElementById('randomnames');
+      var splittedLines = txtNames.split('\n');
+      var curatedLines = [];
+      for (let i = 0; i < splittedLines.length; i++) {
+        if (splittedLines[i].trim() != "") {
+          curatedLines.push(splittedLines[i].trim());
+        }
+      }
+      if (curatedLines.length == 0) {
+        alert('There are no names to randomize!');
+        return;
+      }
+      shuffle(curatedLines);
+      var text = '';
+      for (let i = 0; i < curatedLines.length; i++) { text += curatedLines[i] + '\n'; }
+      objRandomnames.value = text;
+    }
+
+    function tempSave() {
+      window.localStorage.setItem("vsn-names", document.getElementById('names').value);
+      window.localStorage.setItem("vsn-batchnumber", document.getElementById('batchnumber').value);
+      window.localStorage.setItem("vsn-satsangdate", document.getElementById('satsangdate').value);
+    }
+
+    function removeVISVAS(curatedLines) {
+      var curatedLinesNew = [];
+      for (let i = 1; i < curatedLines.length; i++) {
+        curatedLinesNew.push(curatedLines[i].trim());
+      }
+      return curatedLinesNew;
+    }
+
+    function addVISVAS(curatedLines) {
+      var curatedLinesNew = [];
+      curatedLinesNew[0] = 'VISVAS';
+      for (let i = 0; i < curatedLines.length; i++) {
+        curatedLinesNew.push(curatedLines[i].trim());
+      }
+      return curatedLinesNew;
+    }
+
+    function getRandomName(curatedLines) {
+      var randNumber = Math.floor(Math.random() * curatedLines.length);
+      return curatedLines[randNumber];
+    }
+  </script>
+</head>
+<body onload="loadPeople()">
+
+<div class="jumbotron">
+  <div class="container text-center">
+    <h1>KSST Document Base</h1>      
+    <p>Om Namo Narayana!</p>
+  </div>
+</div>
+
+<div class="container" style="margin-top: 20px;">
+<div class="row">
+	<!--Names-->
+	<div class="col-sm-3">
+	
+	<div class="row"> 
+		<div class="col-sm-6">
+			<input type="text" class="form-control" id="batchnumber"  style="font-family: Courier" placeholder="Batch Number" required></input>
+		</div>
+		<div class="col-sm-6">
+			<input type="text" class="form-control" id="satsangdate"  style="font-family: Courier" placeholder="Satsang date" required></input>
+		</div>
+	</div>
+	  <label for="names" class="form-label">Enter Names</label>
+	  <br>
+	  <small><i>*Enter <strong>KSST</strong> as first name to allocate one portion once. (optional)</i></small>
+	  
+	  <textarea class="form-control" id="names" rows="15" style="font-family: Courier; margin: 5px 0 0 0 ">persons</textarea>
+	  <div class="row"> 
+		  <button type="button" accesskey="c" class="btn btn-danger" style="margin: 10px 5px 5px 10px;" onclick = "clearNames()">Clear</button>
+		  <button type="button" class="btn btn-danger" style="margin: 10px 5px 5px 10px;" onclick = "tempSave()"><span class="glyphicon glyphicon-floppy-disk"></span> Save</button>
+	  </div>
+	</div>
+
+
+	<!--Allocation-->
+	<div class="col-sm-6">
+		<div class="row">
+			<button type="button" accesskey="a" class="btn btn-success" style="margin: 10px 5px 5px 10px;" onclick = "allocate('asis')">Allocate</button>
+			<button type="button" class="btn btn-success" style="margin: 10px 5px 5px 10px;" onclick = "allocate('random')">Alloc Randomly</button>
+			<button type="button" class="btn btn-success" style="margin: 10px 5px 5px 10px;" onclick = "allocate('roll')">Alloc on-Roll</button>
+			
+			<button type="button" class="btn btn-success" style="margin: 10px 5px 5px 10px;" onclick = "allocate('shloka')">Alloc only Shloka</button>
+		</div>
+	  <label for="allocation" class="form-label">Allocation</label>
+	  <textarea class="form-control" id="allocation" rows="15" style="font-family: Courier; background: #e6ebe7"></textarea>
+	  <div class="row"> 
+		  <button type="button" class="btn btn-success btn-md" style="margin: 10px 5px 0px 10px;" onclick = "copyToClipboard('allocation')"><span class="glyphicon glyphicon-copy"></span> Copy Allocations</button> 
+		  <button type="button" class="btn btn-success btn-md" style="margin: 10px 5px 0px 10px;" onclick = "downloadCSV()"><span class="glyphicon glyphicon-download-alt"></span> Download CSV/XL</button> 
+	  </div>
+	</div>
+	
+	<!--Random Names-->
+	<div class="col-sm-3">
+		<div class="row">
+			<button type="button" class="btn btn-info" style="margin: 10px 5px 5px 10px;" onclick = "operateNames('random')">Randomize Names</button>
+		</div>
+		<label for="randomnames" class="form-label">Randomized Names</label>
+		<textarea class="form-control" id="randomnames" rows="15" style="font-family: Courier; background: #e6ebe7"></textarea>
+	  <div class="row"> 
+		  <button type="button" class="btn btn-info btn-md" style="margin: 10px 15px;" onclick = "copyToClipboard('randomnames')"><span class="glyphicon glyphicon-copy"></span> Copy Names</button> 
+	  </div>
+	</div>
+	
+</div>
+<br>
+<br>
+</div>
+
+<footer class="container-fluid text-center">
+  <p>Copyright</p>  
+  <form class="form-inline">This is purely for educational purposes.</form>
+</footer>
+
+</body>
+</html>
